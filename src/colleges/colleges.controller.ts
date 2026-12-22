@@ -18,10 +18,13 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 
+
+
+
 @ApiTags('Colleges')
 @Controller('api/colleges')
 export class CollegesController {
-  constructor(private readonly service: CollegesService) {}
+  constructor(private readonly service: CollegesService) { }
 
   @Get()
   async getAll(@Query() params: PaginationParamsDto) {
