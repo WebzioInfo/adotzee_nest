@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like } from 'typeorm';
+import { Repository } from 'typeorm';
 import { AddonCourse } from './entities/addon-course.entity.js';
 import { AddonCollege } from './entities/addon-college.entity.js';
 import { College } from '../colleges/entities/college.entity.js';
@@ -21,18 +21,24 @@ export class AddonsService {
   async getPagedAsync(params: PaginationParamsDto): Promise<ApiResponse<PagedResponse<AddonCourse>>> {
     const { pageNumber, pageSize, search, skip } = resolvePagination(params);
 
-    const where: any = { isDeleted: false };
-    if (search) {
-      where.name = Like(`%${search}%`);
+    const qb = this.addonRepo
+      .createQueryBuilder('addon')
+      .leftJoinAndSelect('addon.course', 'course')
+      .leftJoinAndSelect('addon.addonColleges', 'addonColleges')
+      .leftJoinAndSelect('addonColleges.college', 'college')
+      .where('addon.isDeleted = :isDeleted', { isDeleted: false });
+
+    if (search && search.trim()) {
+      const term = `%${search.trim()}%`;
+      qb.andWhere('(addon.name LIKE :term OR course.name LIKE :term)', { term });
     }
 
-    const [items, totalCount] = await this.addonRepo.findAndCount({
-      where,
-      relations: { course: true, addonColleges: { college: true } },
-      order: { displayOrder: 'ASC', id: 'DESC' },
-      skip,
-      take: pageSize,
-    });
+    const [items, totalCount] = await qb
+      .orderBy('addon.displayOrder', 'ASC')
+      .addOrderBy('addon.id', 'DESC')
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
 
     const mapped = items.map((a) => ({
       ...a,
