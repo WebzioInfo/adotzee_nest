@@ -17,4 +17,33 @@ export class PaginationParamsDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  // PascalCase aliases for .NET API backward compatibility
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  PageNumber?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  PageSize?: number;
+
+  @IsOptional()
+  @IsString()
+  Search?: string;
+}
+
+export function resolvePagination(params: PaginationParamsDto) {
+  const pageNumber = params.pageNumber ?? params.PageNumber ?? 1;
+  const pageSize = params.pageSize ?? params.PageSize ?? 10;
+  const search = params.search ?? params.Search;
+  return {
+    pageNumber,
+    pageSize,
+    search,
+    skip: (pageNumber - 1) * pageSize,
+  };
 }

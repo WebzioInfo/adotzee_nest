@@ -7,7 +7,7 @@ import { College } from '../colleges/entities/college.entity.js';
 import { AddonCourseCreateDto, AddonCourseUpdateDto } from './dto/addon.dto.js';
 import { ApiResponse } from '../common/dto/api-response.dto.js';
 import { PagedResponse } from '../common/dto/paged-response.dto.js';
-import { PaginationParamsDto } from '../common/dto/pagination-params.dto.js';
+import { PaginationParamsDto, resolvePagination } from '../common/dto/pagination-params.dto.js';
 
 @Injectable()
 export class AddonsService {
@@ -19,13 +19,11 @@ export class AddonsService {
   ) {}
 
   async getPagedAsync(params: PaginationParamsDto): Promise<ApiResponse<PagedResponse<AddonCourse>>> {
-    const pageNumber = params.pageNumber || 1;
-    const pageSize = params.pageSize || 10;
-    const skip = (pageNumber - 1) * pageSize;
+    const { pageNumber, pageSize, search, skip } = resolvePagination(params);
 
     const where: any = { isDeleted: false };
-    if (params.search) {
-      where.name = Like(`%${params.search}%`);
+    if (search) {
+      where.name = Like(`%${search}%`);
     }
 
     const [items, totalCount] = await this.addonRepo.findAndCount({

@@ -5,7 +5,7 @@ import { Lead } from './entities/lead.entity.js';
 import { LeadCreateDto, LeadUpdateDto } from './dto/lead.dto.js';
 import { ApiResponse } from '../common/dto/api-response.dto.js';
 import { PagedResponse } from '../common/dto/paged-response.dto.js';
-import { PaginationParamsDto } from '../common/dto/pagination-params.dto.js';
+import { PaginationParamsDto, resolvePagination } from '../common/dto/pagination-params.dto.js';
 
 @Injectable()
 export class LeadsService {
@@ -15,13 +15,11 @@ export class LeadsService {
   ) {}
 
   async getPagedAsync(params: PaginationParamsDto): Promise<ApiResponse<PagedResponse<Lead>>> {
-    const pageNumber = params.pageNumber || 1;
-    const pageSize = params.pageSize || 10;
-    const skip = (pageNumber - 1) * pageSize;
+    const { pageNumber, pageSize, search, skip } = resolvePagination(params);
 
     const where: any = { isDeleted: false };
-    if (params.search) {
-      where.fullName = Like(`%${params.search}%`);
+    if (search) {
+      where.fullName = Like(`%${search}%`);
     }
 
     const [items, totalCount] = await this.leadRepo.findAndCount({

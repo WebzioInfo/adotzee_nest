@@ -4,6 +4,7 @@ import { Repository, Like, Not } from 'typeorm';
 import { Blog } from './entities/blog.entity.js';
 import { BlogCreateDto, BlogUpdateDto, BlogQueryParametersDto } from './dto/blog.dto.js';
 import { PagedResponse } from '../common/dto/paged-response.dto.js';
+import { resolvePagination } from '../common/dto/pagination-params.dto.js';
 
 @Injectable()
 export class BlogsService {
@@ -13,15 +14,13 @@ export class BlogsService {
   ) {}
 
   async getAllAsync(params: BlogQueryParametersDto): Promise<PagedResponse<Blog>> {
-    const pageNumber = params.pageNumber || 1;
-    const pageSize = params.pageSize || 10;
-    const skip = (pageNumber - 1) * pageSize;
+    const { pageNumber, pageSize, search, skip } = resolvePagination(params);
 
     const where: any = { isDeleted: false };
     if (params.status) where.status = params.status;
     if (params.category) where.category = params.category;
-    if (params.search) {
-      where.title = Like(`%${params.search}%`);
+    if (search) {
+      where.title = Like(`%${search}%`);
     }
 
     const [items, totalCount] = await this.blogRepo.findAndCount({

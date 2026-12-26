@@ -8,6 +8,7 @@ import {
   ReviewQueryParametersDto,
 } from './dto/review.dto.js';
 import { PagedResponse } from '../common/dto/paged-response.dto.js';
+import { resolvePagination } from '../common/dto/pagination-params.dto.js';
 
 @Injectable()
 export class ReviewsService {
@@ -52,16 +53,14 @@ export class ReviewsService {
   }
 
   async getAllAsync(params: ReviewQueryParametersDto): Promise<PagedResponse<Review>> {
-    const pageNumber = params.pageNumber || 1;
-    const pageSize = params.pageSize || 10;
-    const skip = (pageNumber - 1) * pageSize;
+    const { pageNumber, pageSize, search, skip } = resolvePagination(params);
 
     const where: any = { isDeleted: false };
     if (params.status) where.status = params.status;
     if (params.course) where.course = params.course;
     if (params.rating) where.rating = params.rating;
-    if (params.search) {
-      where.reviewTitle = Like(`%${params.search}%`);
+    if (search) {
+      where.reviewTitle = Like(`%${search}%`);
     }
 
     const [items, totalCount] = await this.reviewRepo.findAndCount({
